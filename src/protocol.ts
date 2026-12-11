@@ -70,23 +70,41 @@ export type Board = {
   errors: string[]
 }
 
+/** A user-configurable visual group of tabs inside one bot. */
+export type TabGroup = {
+  id: string
+  name: string
+  icon: string
+  color: string
+  collapsed: boolean
+  tabIds: string[]
+}
+
 /** Per-bot layout the person controls. */
 export type BotPrefs = {
   order: string[]
   pinned: string[]
-  /** Manually folded tabs. */
+  /** Manually folded tabs (legacy compat). */
   folded: string[]
-  /** Automation tabs the person chose to keep out of the folded section. */
+  /** Automation tabs the person chose to keep out of the folded section (legacy compat). */
   unfolded: string[]
+  /** Ordered groups with custom icon, soft title color and member tab ids. */
+  groups: TabGroup[]
 }
 
 export type SortMode = 'manual' | 'attention'
 export type ViewMode = 'bot' | 'all'
+export type FilterMode = 'all' | 'recent' | 'pending'
+export type DensityMode = 'comfort' | 'compact'
+export type RecentWindowMins = 60 | 180 | 1440
 
 export type Prefs = {
   selectedBot: string | null
   viewMode: ViewMode
   sortMode: SortMode
+  filterMode: FilterMode
+  recentWindowMins: RecentWindowMins
+  density: DensityMode
   bots: Record<string, BotPrefs>
   /** chatId -> activity time the person acknowledged in this panel. */
   ackedUnreadAt: Record<string, number>
@@ -106,12 +124,16 @@ export type PrefsPatch = {
   selectedBot?: string | null
   viewMode?: ViewMode
   sortMode?: SortMode
-  /** With `bot`: replaces that bot's lists that are given. */
+  filterMode?: FilterMode
+  recentWindowMins?: RecentWindowMins
+  density?: DensityMode
+  /** With `bot`: replaces that bot's fields that are given. */
   bot?: string
   order?: string[]
   pinned?: string[]
   folded?: string[]
   unfolded?: string[]
+  groups?: TabGroup[]
 }
 
 export type ItemAnswerInput = {

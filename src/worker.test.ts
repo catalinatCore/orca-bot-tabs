@@ -38,17 +38,37 @@ test('board.get returns the aggregated board, default prefs and the status bar c
   assert.deepEqual(worker.refusals, [])
 })
 
-test('prefs.update persists per-bot drag order, pins and folds, and modes', async () => {
+test('prefs.update persists per-bot drag order, groups, pins and modes', async () => {
   const { worker, host } = await start()
   await worker.request('prefs.update', { bot: 'Bot CTO', order: [ID.auto, ID.home, ID.mounted] })
   await worker.request('prefs.update', { bot: 'Bot CTO', pinned: [ID.mounted] })
+  await worker.request('prefs.update', {
+    bot: 'Bot CTO',
+    groups: [{ id: 'backend', name: '后端', icon: 'server', color: '#7aa2f7', collapsed: false, tabIds: [ID.mounted] }]
+  })
   await worker.request('prefs.update', { bot: 'Bot Ops', folded: ['x'] })
-  const r = (await worker.request('prefs.update', { sortMode: 'attention', viewMode: 'all', selectedBot: 'Bot Ops' })) as ActionResult
+  const r = (await worker.request('prefs.update', {
+    sortMode: 'attention',
+    viewMode: 'all',
+    filterMode: 'recent',
+    recentWindowMins: 180,
+    density: 'compact',
+    selectedBot: 'Bot Ops'
+  })) as ActionResult
   assert.equal(r.ok, true)
   const p = storedPrefs(host)
-  assert.deepEqual(p.bots['Bot CTO'], { order: [ID.auto, ID.home, ID.mounted], pinned: [ID.mounted], folded: [], unfolded: [] })
+  assert.deepEqual(p.bots['Bot CTO'], {
+    order: [ID.auto, ID.home, ID.mounted],
+    pinned: [ID.mounted],
+    folded: [],
+    unfolded: [],
+    groups: [{ id: 'backend', name: '后端', icon: 'server', color: '#7aa2f7', collapsed: false, tabIds: [ID.mounted] }]
+  })
   assert.deepEqual(p.bots['Bot Ops']!.folded, ['x'])
-  assert.deepEqual([p.sortMode, p.viewMode, p.selectedBot], ['attention', 'all', 'Bot Ops'])
+  assert.deepEqual(
+    [p.sortMode, p.viewMode, p.filterMode, p.recentWindowMins, p.density, p.selectedBot],
+    ['attention', 'all', 'recent', 180, 'compact', 'Bot Ops']
+  )
 })
 
 test('prefs survive a worker restart', async () => {
