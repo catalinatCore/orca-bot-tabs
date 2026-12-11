@@ -25,7 +25,7 @@ orca plugin install catalinatCore/orca-bot-tabs
 首次安装会展示权限清单与审批指纹，按提示带 `--approve <fingerprint>` 再跑一次即可启用。后续升级：
 
 ```bash
-orca plugin update catalinatCore.bot-tabs
+orca plugin update catalinatcore.bot-tabs
 ```
 
 ## Development / 本地开发与验证

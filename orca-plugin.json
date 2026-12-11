@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "bot-tabs",
   "name": "Bot Tabs",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Quiet monochrome right-sidebar manager for Orca Bot tabs: custom icon & color groups, cross-group drag-and-drop, recent-activity filter, inline message preview, one-click Needs-you confirmation, paired-server support, and optional JSON snapshot export.",
   "author": {
     "name": "Catalina",

@@ -465,7 +465,7 @@ input, textarea { font: inherit; color: inherit; }
 .no-drag .tab-row:hover .status-dot { opacity: 1; }
 
 .tab-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.tab-line1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tab-line1 { display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px; }
 .tab-title {
   font-size: 12.5px;
   font-weight: 450;
@@ -516,12 +516,37 @@ input, textarea { font: inherit; color: inherit; }
   line-height: 15px;
 }
 
-.tab-right { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-.tab-time { font-size: 11px; color: var(--bt-faint); font-variant-numeric: tabular-nums; padding-right: 2px; }
+.tab-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 30px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.tab-time {
+  font-size: 11px;
+  color: var(--bt-faint);
+  font-variant-numeric: tabular-nums;
+  padding-right: 2px;
+  transition: opacity .12s ease;
+}
 .tab-time.hot { color: var(--bt-fg-2); }
-.row-actions { display: none; align-items: center; gap: 2px; }
-.tab-row:hover .tab-time { display: none; }
-.tab-row:hover .row-actions { display: inline-flex; }
+.row-actions {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+}
+.tab-row:hover .tab-time { opacity: 0; }
+.tab-row:hover .row-actions { opacity: 1; pointer-events: auto; }
 
 .tab-snippet {
   font-size: 11.5px;
