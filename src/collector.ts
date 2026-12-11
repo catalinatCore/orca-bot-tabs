@@ -5,7 +5,7 @@ import type { Board, BotBoard, Decision, NeedsYouItem, Tab, TabState } from './p
 
 // ---------- raw CLI shapes (only the fields used) ----------
 
-export type RawBot = { id: string; name: string; agent?: string | null; paused?: boolean }
+export type RawBot = { id: string; name: string; agent?: string | null; paused?: boolean; server?: { on?: string | null } | null }
 export type RawChat = {
   id: string
   title?: string | null
@@ -131,11 +131,11 @@ function emptyTab(chatId: string, title: string): Tab {
 
 function findWorktree(bot: RawBot, worktrees: RawWorktree[]): RawWorktree | undefined {
   // Worker worktrees carry `bot` too; only the bot's own folder holds its chat tabs.
-  const homes = worktrees.filter((w) => w.path.includes('/.orca/bots/'))
+  const homes = worktrees.filter((w) => /[\\/]\.orca[\\/]bots[\\/]/.test(w.path))
   const slug = bot.name.toLowerCase().replace(/\s+/g, '-')
   return (
     homes.find((w) => w.bot === bot.name) ??
-    homes.find((w) => w.displayName === bot.name || w.path.split('/').pop() === slug)
+    homes.find((w) => w.displayName === bot.name || w.path.split(/[\\/]/).pop() === slug)
   )
 }
 
@@ -251,6 +251,7 @@ export function aggregate(raw: RawData, now = Date.now()): Board {
       name: bot.name,
       agent: bot.agent ?? null,
       paused: bot.paused === true,
+      environment: typeof bot.server?.on === 'string' && bot.server.on ? bot.server.on : null,
       needsYouCount: list.reduce((n, t) => n + t.needsYouItems.length, 0),
       unreadCount: list.filter((t) => t.unread).length,
       workingCount: list.filter((t) => t.working).length,
@@ -287,11 +288,14 @@ async function source<T>(label: string, errors: string[], fn: () => Promise<T>):
   }
 }
 
-async function listItems(bot: string): Promise<RawItem[]> {
+const onEnv = (args: string[], environment: string | null): string[] =>
+  environment ? [...args, '--environment', environment] : args
+
+async function listItems(bot: string, environment: string | null): Promise<RawItem[]> {
   const out: RawItem[] = []
   let cursor: string | null = null
   for (let page = 0; page < ITEM_PAGES; page++) {
-    const args = ['bot', 'item', 'list', '--bot', bot, '--limit', '100', ...(cursor ? ['--cursor', cursor] : [])]
+    const args = onEnv(['bot', 'item', 'list', '--bot', bot, '--limit', '100', ...(cursor ? ['--cursor', cursor] : [])], environment)
     const r: { items?: RawItem[]; nextCursor?: string | null; page?: { nextCursor?: string | null } } = await orcaJson(args)
     out.push(...(r.items ?? []))
     cursor = r.nextCursor ?? r.page?.nextCursor ?? null
@@ -300,7 +304,7 @@ async function listItems(bot: string): Promise<RawItem[]> {
   return out
 }
 
-/** Reads every source; one failing source is reported in `errors` and the rest still load. */
+/** Reads every source (local + paired servers); one failing source is reported in `errors` and the rest still load. */
 export async function collectRaw(): Promise<RawData> {
   const errors: string[] = []
   const [botList, ps, wl] = await Promise.all([
@@ -311,17 +315,39 @@ export async function collectRaw(): Promise<RawData> {
     )
   ])
   const bots = botList?.bots ?? []
+  const remoteEnvs = [...new Set(bots.map((b) => (typeof b.server?.on === 'string' && b.server.on ? b.server.on : null)).filter((e): e is string => !!e))]
+  const worktrees: RawWorktree[] = [...(ps?.worktrees ?? [])]
+  const workers: RawWorker[] = [...(wl?.workers ?? [])]
   const chats: RawData['chats'] = {}
   const items: RawData['items'] = {}
-  await Promise.all(
-    bots.flatMap((b) => [
-      source(`${b.name} chats`, errors, () => orcaJson<{ chats?: RawChat[] }>(['bot', 'chats', '--bot', b.name])).then(
-        (r) => void (chats[b.name] = r?.chats ?? null)
+
+  await Promise.all([
+    ...remoteEnvs.flatMap((env) => [
+      source(`worktree ps (${env})`, errors, () => orcaJson<{ worktrees?: RawWorktree[] }>(onEnv(['worktree', 'ps'], env))).then(
+        (r) => void (r?.worktrees && worktrees.push(...r.worktrees))
       ),
-      source(`${b.name} items`, errors, () => listItems(b.name)).then((r) => void (items[b.name] = r))
-    ])
-  )
-  return { bots, worktrees: ps?.worktrees ?? null, chats, items, workers: wl?.workers ?? null, errors }
+      source(`worker-list (${env})`, errors, () =>
+        orcaJson<{ workers?: RawWorker[] }>(onEnv(['orchestration', 'worker-list', '--limit', '100', '--full'], env))
+      ).then((r) => void (r?.workers && workers.push(...r.workers)))
+    ]),
+    ...bots.flatMap((b) => {
+      const env = typeof b.server?.on === 'string' && b.server.on ? b.server.on : null
+      return [
+        source(`${b.name} chats`, errors, () => orcaJson<{ chats?: RawChat[] }>(onEnv(['bot', 'chats', '--bot', b.name], env))).then(
+          (r) => void (chats[b.name] = r?.chats ?? null)
+        ),
+        source(`${b.name} items`, errors, () => listItems(b.name, env)).then((r) => void (items[b.name] = r))
+      ]
+    })
+  ])
+  return {
+    bots,
+    worktrees: ps || remoteEnvs.length ? worktrees : null,
+    chats,
+    items,
+    workers: wl || remoteEnvs.length ? workers : null,
+    errors
+  }
 }
 
 export async function collectBoard(): Promise<Board> {

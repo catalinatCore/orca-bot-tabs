@@ -45,6 +45,8 @@ export type BotBoard = {
   name: string
   agent: string | null
   paused: boolean
+  /** Paired server name (`--environment`) when this bot lives on a remote Orca host, else null. */
+  environment?: string | null
   needsYouCount: number
   unreadCount: number
   workingCount: number

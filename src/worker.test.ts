@@ -219,3 +219,28 @@ test('refresh command reports the totals', async () => {
   const out = await worker.command('refresh')
   assert.match(String(out), /待拍板 2，未读 1，1 个数据源出错/)
 })
+
+test('paired-server bots forward --environment on collect, open, sendReply and item.answer', async () => {
+  const remoteRaw = rawData()
+  remoteRaw.bots[0] = { ...remoteRaw.bots[0]!, server: { on: 'Macmini-CN2' } }
+  const calls: string[][] = []
+  setOrcaRunner(fakeCli(remoteRaw, calls))
+  const host = mockHost({
+    storage: {} as never,
+    settings: { writeGlobalSnapshot: false, pollIntervalSeconds: 600, collapseAutomations: true }
+  })
+  worker = await mountWorker(main, { host })
+  const b = (await worker.request('board.get')) as BoardResponse
+  assert.equal(b.board?.bots[0]?.environment, 'Macmini-CN2')
+  assert.ok(calls.some((c) => c[0] === 'bot' && c[1] === 'chats' && c.includes('--environment') && c.includes('Macmini-CN2')))
+  assert.ok(calls.some((c) => c[0] === 'worktree' && c[1] === 'ps' && c.includes('--environment') && c.includes('Macmini-CN2')))
+
+  await worker.request('tab.open', { bot: 'Bot CTO', chatId: ID.mounted })
+  assert.ok(calls.some((c) => c[0] === 'bot' && c[2] === 'open' && c.includes('--environment') && c.includes('Macmini-CN2')))
+
+  await worker.request('tab.sendReply', { bot: 'Bot CTO', chatId: ID.mounted, text: '放行' })
+  assert.ok(calls.some((c) => c[0] === 'agent' && c[1] === 'send' && c.includes('--environment') && c.includes('Macmini-CN2')))
+
+  await worker.request('item.answer', answer())
+  assert.ok(calls.some((c) => c[0] === 'bot' && c[2] === 'show' && c.includes('--environment') && c.includes('Macmini-CN2')))
+})

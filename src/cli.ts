@@ -9,11 +9,21 @@ const MAX_CONCURRENT = 4
 const TIMEOUT_MS = 20_000
 
 /** Where to look for the CLI, best first. Only paths that exist are tried, then bare `orca`. */
-export function cliCandidates(env: Record<string, string | undefined>, resourcesPath?: string): string[] {
-  const home = env.HOME || homedir()
+export function cliCandidates(env: Record<string, string | undefined>, resourcesPath?: string, platform = process.platform): string[] {
+  const home = env.HOME || env.USERPROFILE || homedir()
+  if (platform === 'win32') {
+    const localApp = env.LOCALAPPDATA
+    return [
+      env.ORCA_CLI_COMMAND,
+      resourcesPath ? `${resourcesPath}\\bin\\orca.exe` : undefined,
+      localApp ? `${localApp}\\Programs\\orca\\resources\\bin\\orca.exe` : undefined,
+      `${home}\\.local\\bin\\orca.exe`
+    ].filter((p): p is string => !!p)
+  }
   return [
     env.ORCA_CLI_COMMAND,
     '/Applications/Orca.app/Contents/Resources/bin/orca',
+    `${home}/Applications/Orca.app/Contents/Resources/bin/orca`,
     resourcesPath ? `${resourcesPath}/bin/orca` : undefined,
     '/opt/homebrew/bin/orca',
     '/usr/local/bin/orca',

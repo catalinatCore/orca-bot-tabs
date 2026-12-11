@@ -145,6 +145,15 @@ export default function activate(orca: OrcaWorkerApi): void {
     }, pollIntervalSeconds * 1000)
   }
 
+  function envOf(bot: string): string | null {
+    return board?.bots.find((x) => x.name === bot)?.environment ?? null
+  }
+
+  const onEnv = (args: string[], bot: string): string[] => {
+    const env = envOf(bot)
+    return env ? [...args, '--environment', env] : args
+  }
+
   function findTab(bot: string, chatId: string): Tab | undefined {
     const b = board?.bots.find((x) => x.name === bot)
     return b?.tabs.find((t) => t.chatId === chatId) ?? b?.recentHistory.find((t) => t.chatId === chatId)
@@ -187,7 +196,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     const t = ids(input?.bot, input?.chatId)
     if (!t) return { ok: false, message: '缺少 bot 或 chatId' }
     return locked(`open:${t.chatId}`, async () => {
-      await orcaJson(['bot', 'chats', 'open', t.chatId, '--bot', t.bot, '--focus'])
+      await orcaJson(onEnv(['bot', 'chats', 'open', t.chatId, '--bot', t.bot, '--focus'], t.bot))
       const tab = findTab(t.bot, t.chatId)
       const p = await ack(t.chatId, Math.max(Date.now(), tab ? activityAt(tab) : 0))
       const next = await savePrefs({ ...p, lastFocusedChatId: t.chatId })
@@ -204,7 +213,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!t) return { ok: false, message: '缺少 bot 或 chatId' }
     if (!text) return { ok: false, message: '内容为空' }
     return locked(`chat:${t.chatId}`, async () => {
-      await orcaJson(['agent', 'send', '--id', `orca_session_id:${t.chatId}`, '--text', text])
+      await orcaJson(onEnv(['agent', 'send', '--id', `orca_session_id:${t.chatId}`, '--text', text], t.bot))
       const next = await ack(t.chatId, Date.now())
       void updateStatusBar()
       scheduleRefresh(AFTER_SEND_MS)
@@ -228,7 +237,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       locked(`item:${number}`, async () => {
         if ((await getPrefs()).answeredItems[key]) return { ok: false, message: '这条提问已提交过批复，等待 Bot 处理' }
         const shown = await orcaJson<{ item?: { title?: string; status?: string; version?: number; question?: { eventId?: string | null } | null } }>(
-          ['bot', 'item', 'show', String(number)]
+          onEnv(['bot', 'item', 'show', String(number)], t.bot)
         )
         const item = shown.item
         if (!item || item.status !== 'needs_you') return { ok: false, message: `事项 #${number} 已不在待拍板状态，已刷新` }
@@ -241,7 +250,7 @@ export default function activate(orca: OrcaWorkerApi): void {
           return { ok: false, message: `事项 #${number} 的提问已更新，请看新问题后再批复` }
         }
         const body = answerBody({ number, title: item.title ?? '' }, answers, note)
-        await orcaJson(['agent', 'send', '--id', `orca_session_id:${t.chatId}`, '--text', body])
+        await orcaJson(onEnv(['agent', 'send', '--id', `orca_session_id:${t.chatId}`, '--text', body], t.bot))
         const p = await getPrefs()
         const now = Date.now()
         const answered: Record<string, number> = { [key]: now }
