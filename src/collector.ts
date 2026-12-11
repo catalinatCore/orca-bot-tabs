@@ -76,8 +76,9 @@ function uuidsIn(value: unknown): string[] {
   return (JSON.stringify(value).match(UUID) ?? []).map((s) => s.toLowerCase())
 }
 
-export function isAutomation(title: string, kind?: string | null): boolean {
-  return kind === 'automation' || title.includes('固定·勿关') || /\brun \d+\b/i.test(title)
+/** By title only: Orca also marks ordinary project chats that once ran an automation as `kind: automation`. */
+export function isAutomation(title: string): boolean {
+  return title.includes('固定·勿关') || /\brun \d+\b/i.test(title)
 }
 
 function itemLinks(links: RawLink[] | undefined): string[] {
@@ -204,11 +205,9 @@ export function aggregate(raw: RawData, now = Date.now()): Board {
 
     // 3. Open items: to their own open chat, else to Home (never dropped).
     const home = homeChat ? tabs.get(homeChat.id) : undefined
-    const kindByChat = new Map<string, string>()
     const chatByDispatch = new Map<string, string>()
     for (const it of items) {
       const chatId = it.chat?.id
-      if (chatId && it.chat?.kind) kindByChat.set(chatId, it.chat.kind)
       const ownOpen = !!chatId && chatById.has(chatId) && !chatById.get(chatId)!.closed
       const target =
         (chatId && tabs.get(chatId)) ||
@@ -231,7 +230,7 @@ export function aggregate(raw: RawData, now = Date.now()): Board {
       if (tab) tab.activeWorkers++
     }
 
-    for (const tab of tabs.values()) tab.automation = !tab.home && isAutomation(tab.title, kindByChat.get(tab.chatId))
+    for (const tab of tabs.values()) tab.automation = !tab.home && isAutomation(tab.title)
 
     const recentHistory = chats
       .filter((c) => !c.closed && !tabs.has(c.id))
@@ -242,7 +241,7 @@ export function aggregate(raw: RawData, now = Date.now()): Board {
         t.lastActivityAt = c.lastActivityAt ?? null
         t.lastAsked = c.lastAsked ?? null
         t.lastSaid = c.lastSaid ?? null
-        t.automation = isAutomation(t.title, c.kind)
+        t.automation = isAutomation(t.title)
         return t
       })
 

@@ -17,6 +17,7 @@ import {
 import type { ActionResult, Board, BoardResponse, Prefs, Tab } from './protocol.ts'
 
 const PREFS_KEY = 'prefs'
+const PLUGIN_SUFFIX = '.catcloud-bot-tabs'
 const EVENT_DEBOUNCE_MS = 500
 const AFTER_SEND_MS = 800
 const MAX_POST_BYTES = 240_000
@@ -268,6 +269,17 @@ export default function activate(orca: OrcaWorkerApi): void {
   })
 
   // ---------- commands, events, settings ----------
+
+  // Shows exactly this panel (sidebar.right.toggle would close a sidebar showing another panel).
+  let pluginKey: string | null = null
+  orca.commands.register('open', async () => {
+    if (!pluginKey) {
+      const list = await orcaJson<{ plugins?: { pluginKey?: string }[] }>(['plugin', 'list']).catch(() => null)
+      pluginKey = list?.plugins?.find((p) => p.pluginKey?.endsWith(PLUGIN_SUFFIX))?.pluginKey ?? `local${PLUGIN_SUFFIX}`
+    }
+    await orcaJson(['plugin', 'open', pluginKey, '--panel', 'tabs'])
+    return 'Bot Tabs 已打开'
+  })
 
   orca.commands.register('refresh', async () => {
     const b = await refresh()

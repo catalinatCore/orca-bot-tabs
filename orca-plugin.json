@@ -11,10 +11,18 @@
   "pluginApi": 1,
   "main": "src/worker.ts",
   "capabilities": [
-    { "kind": "storage:own" },
-    { "kind": "settings:own" },
-    { "kind": "agent:read" },
-    { "kind": "workspace:read" }
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "workspace:read"
+    }
   ],
   "contributes": {
     "panels": [
@@ -29,8 +37,7 @@
     "commands": [
       {
         "id": "open",
-        "title": "Bot Tabs: 打开 / 收起右侧栏",
-        "action": "sidebar.right.toggle"
+        "title": "Bot Tabs: 打开面板"
       },
       {
         "id": "refresh",
@@ -48,8 +55,12 @@
       }
     ],
     "events": [
-      { "on": "agent.status.changed" },
-      { "on": "workspace.changed" }
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.changed"
+      }
     ],
     "settings": [
       {

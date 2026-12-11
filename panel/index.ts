@@ -273,6 +273,10 @@ function badges(tab: Tab, botName?: string): HTMLElement[] {
   return out
 }
 
+function clearDropMarks(): void {
+  document.querySelectorAll('.drop-before,.drop-after').forEach((n) => n.classList.remove('drop-before', 'drop-after'))
+}
+
 type CardOptions = { bot: BotBoard; section: string; draggable: boolean; showBot?: boolean; history?: boolean }
 
 function card(tab: Tab, o: CardOptions): HTMLElement {
@@ -314,14 +318,20 @@ function card(tab: Tab, o: CardOptions): HTMLElement {
       e.preventDefault()
       const r = el.getBoundingClientRect()
       const after = e.clientY > r.top + r.height / 2
-      document.querySelectorAll('.drop-before,.drop-after').forEach((n) => n.classList.remove('drop-before', 'drop-after'))
+      clearDropMarks()
       el.classList.add(after ? 'drop-after' : 'drop-before')
     })
-    el.addEventListener('dragleave', () => el.classList.remove('drop-before', 'drop-after'))
+    el.addEventListener('dragleave', (e) => {
+      // Moving onto the card's own children also fires dragleave; keep the line then.
+      if (e.relatedTarget && el.contains(e.relatedTarget as Node)) return
+      el.classList.remove('drop-before', 'drop-after')
+    })
     el.addEventListener('drop', (e) => {
-      if (!drag || drag.section !== o.section) return
+      if (!drag || drag.bot !== o.bot.name || drag.section !== o.section) return
       e.preventDefault()
-      dropOn(o.bot, tab.chatId, el.classList.contains('drop-after'))
+      const r = el.getBoundingClientRect()
+      clearDropMarks()
+      dropOn(o.bot, tab.chatId, e.clientY > r.top + r.height / 2)
     })
   }
 

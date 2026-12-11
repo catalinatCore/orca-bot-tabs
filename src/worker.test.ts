@@ -174,6 +174,26 @@ test('agent and workspace events trigger a debounced refresh that is pushed to p
   assert.ok(worker.posts.some((p) => p.event === 'board.changed'))
 })
 
+test('open command shows exactly this plugin panel, looking up its key once', async () => {
+  const { worker, calls } = await start()
+  assert.equal(await worker.command('open'), 'Bot Tabs 已打开')
+  await worker.command('open')
+  assert.equal(calls.filter((c) => c[0] === 'plugin' && c[1] === 'list').length, 1)
+  const opens = calls.filter((c) => c[0] === 'plugin' && c[1] === 'open')
+  assert.deepEqual(opens, [
+    ['plugin', 'open', 'catalina.catcloud-bot-tabs', '--panel', 'tabs', '--json'],
+    ['plugin', 'open', 'catalina.catcloud-bot-tabs', '--panel', 'tabs', '--json']
+  ])
+})
+
+test('open command falls back to the local plugin key', async () => {
+  const { worker, calls } = await start()
+  const base = fakeCli(rawData(), calls)
+  setOrcaRunner(async (args) => (args[1] === 'list' && args[0] === 'plugin' ? JSON.stringify({ ok: true, result: { plugins: [] } }) : base(args)))
+  await worker.command('open')
+  assert.deepEqual(calls.filter((c) => c[1] === 'open' && c[0] === 'plugin').at(-1), ['plugin', 'open', 'local.catcloud-bot-tabs', '--panel', 'tabs', '--json'])
+})
+
 test('refresh command reports the totals', async () => {
   const { worker } = await start()
   const out = await worker.command('refresh')

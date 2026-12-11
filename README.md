@@ -15,7 +15,7 @@ Orca 右侧栏插件：把每个 Bot 挤在顶部标签栏里的对话 Tab（`AI
 - **分区列表**：`置顶` → `活跃 Tab` → 可折叠 `自动化 / 已折叠` → 可展开 `最近历史对话`（最多 25 条）。
   - 活跃 Tab = Home ∪ 当前挂在 Tab 栏且 listed 的对话 ∪ 挂着 `needs_you` 的未关闭对话；
     子会话（`parentPaneKey` / `children`）与已关闭对话不显示。
-  - 自动化 Tab（事项 `chat.kind === 'automation'`、标题含 `固定·勿关`、或匹配 `run <数字>`）默认收进折叠区；
+  - 自动化 Tab（只看标题：含 `固定·勿关` 或匹配 `run <数字>`；不看事项的 `chat.kind`，因为 Orca 会把跑过自动化的普通项目 Tab 也标成 automation）默认收进折叠区；
     一旦出现待拍板或失败会自动浮到活跃区。每张卡片的 `▾ / ▴` 可手动折叠 / 移出折叠区，`☆` 置顶。
 - **拖拽排序**：按住 `⋮⋮` 拖动，蓝色插入线指示位置，松手即按 Bot 持久化；仅同一分区内、`手动序` 模式下可拖。
   新出现的 Tab 追加在已排序 Tab 之后，列表不会乱跳。
@@ -25,7 +25,7 @@ Orca 右侧栏插件：把每个 Bot 挤在顶部标签栏里的对话 Tab（`AI
   - `Tab 最新回复`（超长默认折叠，可「展开全文」），折叠的 `最近输入 / 触发消息`。
   - 快捷回复：`收到` / `放行` / `先看细节` / `继续推进` 填入输入框，`⌘/Ctrl+Enter` 或「发送」发出；
     「跳转 Tab ↗」；未读时「标为已阅」。
-- **状态栏**：`待拍板 N · 未读 M`（有待拍板红色、仅未读橙色），点击收起 / 展开右侧栏。
+- **状态栏**：`待拍板 N · 未读 M`（有待拍板红色、仅未读橙色），点击精确打开本插件面板（`orca plugin open <pluginKey> --panel tabs`，pluginKey 从 `orca plugin list` 匹配 `.catcloud-bot-tabs` 并缓存，找不到用 `local.catcloud-bot-tabs`）。
   因为有状态栏项，插件启用期间 worker 常驻轮询。
 
 ## 动作与安全边界
@@ -49,8 +49,7 @@ CLI 查找顺序：`$ORCA_CLI_COMMAND` → `/Applications/Orca.app/Contents/Reso
 - `collapseAutomations`（默认 开）：自动化 Tab 默认折叠。
 - `writeGlobalSnapshot`（默认 开）：每次刷新后写全局快照。
 
-命令面板：`Bot Tabs: 立即刷新`、`Bot Tabs: 打开 / 收起右侧栏`（Orca 目前没有「打开指定插件面板」的 API，
-这里复用内置 `sidebar.right.toggle`）。
+命令面板：`Bot Tabs: 立即刷新`、`Bot Tabs: 打开面板`（即使右侧栏正显示别的面板，也只切到本面板，不会关掉右侧栏）。
 
 ## Workflow 全局快照
 

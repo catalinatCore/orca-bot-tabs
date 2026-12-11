@@ -1,7 +1,7 @@
 import { afterEach, assert, test } from 'orca/testing'
 import { setOrcaRunner } from './cli.ts'
 import { aggregate, collectRaw, isAutomation } from './collector.ts'
-import { ID, fakeCli, rawData } from './testdata.ts'
+import { ID, fakeCli, needsItem, rawData } from './testdata.ts'
 
 afterEach(() => setOrcaRunner(null))
 
@@ -93,10 +93,17 @@ test('item list follows nextCursor up to 5 pages', async () => {
   assert.equal(calls.filter((c) => c[1] === 'item').length, 5)
 })
 
+test('a normal project chat marked kind=automation by Orca is not an automation tab', () => {
+  const raw = rawData()
+  raw.items['Bot CTO']!.push({ ...needsItem(9, ID.mounted), status: 'waiting', chat: { id: ID.mounted, kind: 'automation', title: 'Online' } })
+  const tab = aggregate(raw).bots[0]!.tabs.find((t) => t.chatId === ID.mounted)!
+  assert.equal(tab.automation, false)
+})
+
 test('automation detection stays simple', () => {
   assert.equal(isAutomation('落地行为取证哨兵（固定·勿关）'), true)
   assert.equal(isAutomation('nightly run 42'), true)
-  assert.equal(isAutomation('Online', 'automation'), true)
+  assert.equal(isAutomation('Online'), false)
   assert.equal(isAutomation('Android'), false)
   assert.equal(isAutomation('rerun 3 later'), false)
 })
