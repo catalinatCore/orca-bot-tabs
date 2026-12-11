@@ -17,7 +17,7 @@ import {
 import type { ActionResult, Board, BoardResponse, Prefs, Tab } from './protocol.ts'
 
 const PREFS_KEY = 'prefs'
-const PLUGIN_SUFFIX = '.catcloud-bot-tabs'
+const PLUGIN_SUFFIX = '.bot-tabs'
 const EVENT_DEBOUNCE_MS = 500
 const AFTER_SEND_MS = 800
 const MAX_POST_BYTES = 240_000

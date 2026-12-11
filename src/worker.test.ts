@@ -201,8 +201,8 @@ test('open command shows exactly this plugin panel, looking up its key once', as
   assert.equal(calls.filter((c) => c[0] === 'plugin' && c[1] === 'list').length, 1)
   const opens = calls.filter((c) => c[0] === 'plugin' && c[1] === 'open')
   assert.deepEqual(opens, [
-    ['plugin', 'open', 'catalina.catcloud-bot-tabs', '--panel', 'tabs', '--json'],
-    ['plugin', 'open', 'catalina.catcloud-bot-tabs', '--panel', 'tabs', '--json']
+    ['plugin', 'open', 'catalinatCore.bot-tabs', '--panel', 'tabs', '--json'],
+    ['plugin', 'open', 'catalinatCore.bot-tabs', '--panel', 'tabs', '--json']
   ])
 })
 
@@ -211,7 +211,7 @@ test('open command falls back to the local plugin key', async () => {
   const base = fakeCli(rawData(), calls)
   setOrcaRunner(async (args) => (args[1] === 'list' && args[0] === 'plugin' ? JSON.stringify({ ok: true, result: { plugins: [] } }) : base(args)))
   await worker.command('open')
-  assert.deepEqual(calls.filter((c) => c[1] === 'open' && c[0] === 'plugin').at(-1), ['plugin', 'open', 'local.catcloud-bot-tabs', '--panel', 'tabs', '--json'])
+  assert.deepEqual(calls.filter((c) => c[1] === 'open' && c[0] === 'plugin').at(-1), ['plugin', 'open', 'local.bot-tabs', '--panel', 'tabs', '--json'])
 })
 
 test('refresh command reports the totals', async () => {
@@ -222,7 +222,7 @@ test('refresh command reports the totals', async () => {
 
 test('paired-server bots forward --environment on collect, open, sendReply and item.answer', async () => {
   const remoteRaw = rawData()
-  remoteRaw.bots[0] = { ...remoteRaw.bots[0]!, server: { on: 'Macmini-CN2' } }
+  remoteRaw.bots[0] = { ...remoteRaw.bots[0]!, server: { on: 'dev-server' } }
   const calls: string[][] = []
   setOrcaRunner(fakeCli(remoteRaw, calls))
   const host = mockHost({
@@ -231,16 +231,16 @@ test('paired-server bots forward --environment on collect, open, sendReply and i
   })
   worker = await mountWorker(main, { host })
   const b = (await worker.request('board.get')) as BoardResponse
-  assert.equal(b.board?.bots[0]?.environment, 'Macmini-CN2')
-  assert.ok(calls.some((c) => c[0] === 'bot' && c[1] === 'chats' && c.includes('--environment') && c.includes('Macmini-CN2')))
-  assert.ok(calls.some((c) => c[0] === 'worktree' && c[1] === 'ps' && c.includes('--environment') && c.includes('Macmini-CN2')))
+  assert.equal(b.board?.bots[0]?.environment, 'dev-server')
+  assert.ok(calls.some((c) => c[0] === 'bot' && c[1] === 'chats' && c.includes('--environment') && c.includes('dev-server')))
+  assert.ok(calls.some((c) => c[0] === 'worktree' && c[1] === 'ps' && c.includes('--environment') && c.includes('dev-server')))
 
   await worker.request('tab.open', { bot: 'Bot CTO', chatId: ID.mounted })
-  assert.ok(calls.some((c) => c[0] === 'bot' && c[2] === 'open' && c.includes('--environment') && c.includes('Macmini-CN2')))
+  assert.ok(calls.some((c) => c[0] === 'bot' && c[2] === 'open' && c.includes('--environment') && c.includes('dev-server')))
 
   await worker.request('tab.sendReply', { bot: 'Bot CTO', chatId: ID.mounted, text: '放行' })
-  assert.ok(calls.some((c) => c[0] === 'agent' && c[1] === 'send' && c.includes('--environment') && c.includes('Macmini-CN2')))
+  assert.ok(calls.some((c) => c[0] === 'agent' && c[1] === 'send' && c.includes('--environment') && c.includes('dev-server')))
 
   await worker.request('item.answer', answer())
-  assert.ok(calls.some((c) => c[0] === 'bot' && c[2] === 'show' && c.includes('--environment') && c.includes('Macmini-CN2')))
+  assert.ok(calls.some((c) => c[0] === 'bot' && c[2] === 'show' && c.includes('--environment') && c.includes('dev-server')))
 })

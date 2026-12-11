@@ -1,10 +1,15 @@
 {
   "manifestVersion": 2,
-  "id": "catcloud-bot-tabs",
+  "id": "bot-tabs",
   "name": "Bot Tabs",
-  "version": "0.1.0",
-  "description": "右侧栏竖排展示每个 Bot 的对话 Tab：完整标题、自定义分组、拖拽排序、最近活跃筛选、待拍板/未读角标，就地预览、批复与跳转，并为 Workflow 写出全局状态快照。",
+  "version": "0.2.0",
+  "description": "Quiet monochrome right-sidebar manager for Orca Bot tabs: custom icon & color groups, cross-group drag-and-drop, recent-activity filter, inline message preview, one-click Needs-you confirmation, paired-server support, and optional JSON snapshot export.",
+  "author": {
+    "name": "Catalina",
+    "url": "https://github.com/catalinatCore"
+  },
   "repository": "https://github.com/catalinatCore/orca-bot-tabs",
+  "homepage": "https://github.com/catalinatCore/orca-bot-tabs",
   "license": "MIT",
   "engines": {
     "orca": ">=1.4.248"
@@ -13,18 +18,10 @@
   "pluginApi": 1,
   "main": "src/worker.ts",
   "capabilities": [
-    {
-      "kind": "storage:own"
-    },
-    {
-      "kind": "settings:own"
-    },
-    {
-      "kind": "agent:read"
-    },
-    {
-      "kind": "workspace:read"
-    }
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "agent:read" },
+    { "kind": "workspace:read" }
   ],
   "contributes": {
     "panels": [
@@ -57,12 +54,8 @@
       }
     ],
     "events": [
-      {
-        "on": "agent.status.changed"
-      },
-      {
-        "on": "workspace.changed"
-      }
+      { "on": "agent.status.changed" },
+      { "on": "workspace.changed" }
     ],
     "settings": [
       {
@@ -77,14 +70,14 @@
       {
         "key": "collapseAutomations",
         "title": "折叠自动化 Tab",
-        "description": "把「固定·勿关」、automation 等自动化 Tab 收进折叠区；出现待拍板或失败时自动浮出。",
+        "description": "把「固定·勿关」、run N 等自动化 Tab 收进折叠区；出现待拍板或失败时自动浮出。",
         "type": "boolean",
         "default": true
       },
       {
         "key": "writeGlobalSnapshot",
-        "title": "写出全局快照",
-        "description": "每次刷新后原子写入 ~/.local/state/orca-bot-tabs/snapshot.json，供 Workflow 全局统筹读取。",
+        "title": "写出本地状态快照",
+        "description": "每次刷新后原子写入 ~/.local/state/orca-bot-tabs/snapshot.json，供外部自动化或脚本读取。",
         "type": "boolean",
         "default": true
       }

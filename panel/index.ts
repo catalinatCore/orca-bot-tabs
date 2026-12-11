@@ -115,7 +115,7 @@ function matches(tab: Tab, q: string): boolean {
 function currentBot(): BotBoard | null {
   const bots = data?.board?.bots ?? []
   const selected = data?.prefs.selectedBot
-  return bots.find((b) => b.name === selected) ?? bots.find((b) => b.name === 'Bot CTO') ?? bots[0] ?? null
+  return bots.find((b) => b.name === selected) ?? bots[0] ?? null
 }
 
 function activeNeeds(tab: Tab): NeedsYouItem[] {

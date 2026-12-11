@@ -123,7 +123,7 @@ export function fakeCli(raw: RawData, calls: string[][], itemShow: (n: number) =
     if (cmd === 'bot item list') return ok({ items: raw.items[bot] ?? [] })
     if (cmd === 'bot item show') return ok(itemShow(Number(args[3])))
     if (cmd.startsWith('agent send')) return ok({ accepted: true, requestId: 'req_1' })
-    if (cmd.startsWith('plugin list')) return ok({ plugins: [{ pluginKey: 'stablyai.chat-board' }, { pluginKey: 'catalina.catcloud-bot-tabs' }] })
+    if (cmd.startsWith('plugin list')) return ok({ plugins: [{ pluginKey: 'stablyai.chat-board' }, { pluginKey: 'catalinatCore.bot-tabs' }] })
     if (cmd.startsWith('plugin open')) return ok({ opened: true })
     throw new Error(`unexpected orca ${args.join(' ')}`)
   }
