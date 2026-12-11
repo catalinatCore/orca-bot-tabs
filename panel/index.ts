@@ -90,7 +90,10 @@ function h<K extends keyof HTMLElementTagNameMap>(
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 async function call<T>(name: string, input?: unknown): Promise<T> {
-  return (await orca.plugin.request(name as never, input as never)) as T
+  // Orca's plugin.request bridge validates strict JSON (no `undefined` object properties).
+  if (input === undefined) return (await orca.plugin.request(name as never)) as T
+  const payload = JSON.parse(JSON.stringify(input))
+  return (await orca.plugin.request(name as never, payload as never)) as T
 }
 
 function showFlash(result: { ok: boolean; message: string }): void {
@@ -223,7 +226,7 @@ function sendAnswer(bot: string, tab: Tab, item: NeedsYouItem): void {
     expectedVersion: item.version,
     expectedEventId: item.question?.eventId ?? null,
     answers,
-    customNote: note || undefined
+    ...(note ? { customNote: note } : {})
   })
 }
 
