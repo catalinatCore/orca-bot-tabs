@@ -28,7 +28,7 @@ export type RawPane = {
   updatedAt?: number | null
   activity?: { listed?: boolean; unread?: boolean; status?: string | null; title?: string | null } | null
 }
-export type RawWorktree = { path: string; bot?: string | null; displayName?: string | null; agents?: RawPane[] }
+export type RawWorktree = { worktreeId?: string | null; path: string; bot?: string | null; displayName?: string | null; agents?: RawPane[] }
 export type RawLink = { kind?: string; ref?: string; latest?: string | null; pr?: { url?: string } | null }
 export type RawItem = {
   uid: string
@@ -158,7 +158,8 @@ export function aggregate(raw: RawData, now = Date.now()): Board {
   const activeWorkers = (raw.workers ?? []).filter((w) => w.projection?.outcome === 'in_progress')
 
   const bots: BotBoard[] = raw.bots.map((bot) => {
-    const panes = (findWorktree(bot, worktrees)?.agents ?? []).filter((p) => !p.parentPaneKey)
+    const wt = findWorktree(bot, worktrees)
+    const panes = (wt?.agents ?? []).filter((p) => !p.parentPaneKey)
     const chats = (raw.chats[bot.name] ?? []).filter((c) => !excluded.has(c.id))
     const chatById = new Map(chats.map((c) => [c.id, c]))
     // needs_you first, so a chat that earns a tab gets its other items too.
@@ -252,6 +253,7 @@ export function aggregate(raw: RawData, now = Date.now()): Board {
       agent: bot.agent ?? null,
       paused: bot.paused === true,
       environment: typeof bot.server?.on === 'string' && bot.server.on ? bot.server.on : null,
+      workspaceId: typeof wt?.worktreeId === 'string' && wt.worktreeId ? wt.worktreeId : null,
       needsYouCount: list.reduce((n, t) => n + t.needsYouItems.length, 0),
       unreadCount: list.filter((t) => t.unread).length,
       workingCount: list.filter((t) => t.working).length,

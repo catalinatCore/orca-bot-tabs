@@ -54,6 +54,7 @@ export function rawData(): RawData {
     ],
     worktrees: [
       {
+        worktreeId: 'folder:bot-cto-home',
         path: '/Users/me/.orca/bots/bot-1-hydrogen',
         bot: 'Bot CTO',
         displayName: 'Bot CTO',
@@ -115,7 +116,7 @@ export function fakeCli(raw: RawData, calls: string[][], itemShow: (n: number) =
     if (cmd.startsWith('bot list')) return ok({ bots: raw.bots })
     if (cmd.startsWith('worktree ps')) return ok({ worktrees: raw.worktrees })
     if (cmd.startsWith('orchestration worker-list')) return ok({ workers: raw.workers })
-    if (cmd === 'bot chats open') return ok({ opened: true })
+    if (cmd === 'bot chats open') return ok({ opened: true, focused: true })
     if (cmd.startsWith('bot chats')) {
       const chats = raw.chats[bot]
       return chats ? ok({ chats }) : JSON.stringify({ ok: false, error: { message: 'boom' } })

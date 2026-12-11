@@ -47,6 +47,8 @@ export type BotBoard = {
   paused: boolean
   /** Paired server name (`--environment`) when this bot lives on a remote Orca host, else null. */
   environment?: string | null
+  /** Bot's folder workspace id (`folder:<id>`), used as fallback to switch window via `workspace.open`. */
+  workspaceId?: string | null
   needsYouCount: number
   unreadCount: number
   workingCount: number

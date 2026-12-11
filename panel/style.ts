@@ -484,6 +484,8 @@ input, textarea { font: inherit; color: inherit; }
 }
 
 .pill-needs {
+  appearance: none;
+  border: 0;
   font-size: 10px;
   font-weight: 600;
   padding: 1px 6px;
@@ -494,6 +496,7 @@ input, textarea { font: inherit; color: inherit; }
   flex-shrink: 0;
   line-height: 15px;
 }
+.pill-needs:hover { opacity: 0.85; }
 .pill-tag {
   font-size: 10px;
   font-weight: 500;
@@ -545,8 +548,12 @@ input, textarea { font: inherit; color: inherit; }
   pointer-events: none;
   transition: opacity .12s ease;
 }
-.tab-row:hover .tab-time { opacity: 0; }
-.tab-row:hover .row-actions { opacity: 1; pointer-events: auto; }
+.tab-row:hover .tab-time,
+.tab-wrap.open .tab-time { opacity: 0; }
+.tab-row:hover .row-actions,
+.row-actions.always { opacity: 1; pointer-events: auto; }
+.preview-chev svg { transition: transform .15s ease; }
+.preview-chev.open svg { transform: rotate(180deg); }
 
 .tab-snippet {
   font-size: 11.5px;

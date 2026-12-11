@@ -244,3 +244,25 @@ test('paired-server bots forward --environment on collect, open, sendReply and i
   await worker.request('item.answer', answer())
   assert.ok(calls.some((c) => c[0] === 'bot' && c[2] === 'show' && c.includes('--environment') && c.includes('dev-server')))
 })
+
+test('tab.open falls back to workspace.open when paired host returns focused:false', async () => {
+  const remoteRaw = rawData()
+  remoteRaw.bots[0] = { ...remoteRaw.bots[0]!, server: { on: 'dev-server' } }
+  const calls: string[][] = []
+  const base = fakeCli(remoteRaw, calls)
+  setOrcaRunner(async (args) =>
+    args[0] === 'bot' && args[2] === 'open' ? JSON.stringify({ ok: true, result: { opened: true, focused: false } }) : base(args)
+  )
+  const host = mockHost({
+    storage: {} as never,
+    settings: { writeGlobalSnapshot: false, pollIntervalSeconds: 600, collapseAutomations: true },
+    results: { 'workspace.open': { opened: true } }
+  })
+  worker = await mountWorker(main, { host })
+  await worker.request('board.get')
+  const r = (await worker.request('tab.open', { bot: 'Bot CTO', chatId: ID.mounted })) as ActionResult
+  assert.equal(r.ok, true)
+  assert.match(r.message, /已切到 Bot CTO/)
+  assert.deepEqual(host.callsOf('workspace.open'), [{ workspaceId: 'folder:bot-cto-home' }])
+  assert.deepEqual(worker.refusals, [])
+})

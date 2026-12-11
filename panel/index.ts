@@ -869,16 +869,21 @@ function tabCard(tab: Tab, o: CardOpts): HTMLElement {
     })
   }
 
-  const toggleOpen = (e: Event) => {
-    const t = e.target as HTMLElement | null
-    if (t?.closest('button') || t?.closest('.drag-grip')) return
+  const toggleDrawer = (e: Event) => {
+    e.stopPropagation()
     openChat = isOpen ? null : tab.chatId
     render()
   }
 
+  const clickRow = (e: Event) => {
+    const t = e.target as HTMLElement | null
+    if (t?.closest('button') || t?.closest('.drag-grip')) return
+    openTab(o.bot.name, tab.chatId)
+  }
+
   const row = h(
     'div',
-    { class: 'tab-row', onClick: toggleOpen },
+    { class: 'tab-row', title: o.history ? '点击拉回并跳转该对话；点右侧箭头预览' : '点击跳转该对话；点右侧箭头预览', onClick: clickRow },
     h('div', { class: 'left-slot' }, h('span', { class: `status-dot ${dotCls}` }), grip),
     h(
       'div',
@@ -891,26 +896,28 @@ function tabCard(tab: Tab, o: CardOpts): HTMLElement {
         tab.home ? h('span', { class: 'pill-tag' }, 'Home') : null,
         tab.failed ? h('span', { class: 'pill-tag' }, '失败') : null,
         tab.activeWorkers ? h('span', { class: 'pill-tag', title: `${tab.activeWorkers} 个子 Worker 运行中` }, `⚙ ${tab.activeWorkers}`) : null,
-        needs.length ? h('span', { class: 'pill-needs' }, needs.length > 1 ? `待拍板 ${needs.length}` : '待拍板') : null,
+        needs.length
+          ? h(
+              'button',
+              { class: 'pill-needs', title: '展开待拍板事项并确认', onClick: toggleDrawer },
+              needs.length > 1 ? `待拍板 ${needs.length}` : '待拍板'
+            )
+          : null,
         h(
           'div',
           { class: 'tab-right' },
           at ? h('span', { class: `tab-time${hot ? ' hot' : ''}`, 'data-at': String(at) }, relativeTime(at)) : null,
           h(
             'span',
-            { class: 'row-actions' },
+            { class: `row-actions${isOpen ? ' always' : ''}` },
             h(
               'button',
               {
-                class: 'icon-xs',
-                title: o.history ? '拉回 Tab 栏并聚焦' : '跳转到此 Tab',
-                disabled: busy.has(`open:${tab.chatId}`),
-                onClick: (e: Event) => {
-                  e.stopPropagation()
-                  openTab(o.bot.name, tab.chatId)
-                }
+                class: `icon-xs preview-chev${isOpen ? ' open' : ''}`,
+                title: isOpen ? '收起预览' : '展开预览与快捷回复',
+                onClick: toggleDrawer
               },
-              '↗'
+              svgIcon('chev')
             )
           )
         )

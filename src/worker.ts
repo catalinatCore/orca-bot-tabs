@@ -192,18 +192,55 @@ export default function activate(orca: OrcaWorkerApi): void {
     return response()
   })
 
+  async function resolveBotWorkspaceId(botName: string): Promise<string | null> {
+    const known = board?.bots.find((x) => x.name === botName)?.workspaceId
+    if (known) return known
+    const listed = await orca.host.call('workspace.list').catch(() => ({ workspaces: [] }))
+    const slug = botName.toLowerCase().replace(/\s+/g, '-')
+    const match = listed.workspaces.find(
+      (w) => w.kind === 'folder' && (w.name === botName || w.path.split(/[\\/]/).pop()?.toLowerCase() === slug)
+    )
+    return match?.id ?? null
+  }
+
   orca.panels.handle('tab.open', async (input) => {
     const t = ids(input?.bot, input?.chatId)
     if (!t) return { ok: false, message: '缺少 bot 或 chatId' }
     return locked(`open:${t.chatId}`, async () => {
-      await orcaJson(onEnv(['bot', 'chats', 'open', t.chatId, '--bot', t.bot, '--focus'], t.bot))
+      const opened = await orcaJson<{ focused?: boolean }>(
+        onEnv(['bot', 'chats', 'open', t.chatId, '--bot', t.bot, '--focus'], t.bot)
+      ).catch(() => ({ focused: false }))
       const tab = findTab(t.bot, t.chatId)
       const p = await ack(t.chatId, Math.max(Date.now(), tab ? activityAt(tab) : 0))
       const next = await savePrefs({ ...p, lastFocusedChatId: t.chatId })
       void updateStatusBar()
-      // A chat pulled back from history becomes an active tab on the next read.
       scheduleRefresh(AFTER_SEND_MS)
-      return { ok: true, message: '已跳转到该 Tab', prefs: next }
+
+      if (opened?.focused === true) {
+        return { ok: true, message: '已跳转到该 Tab', prefs: next }
+      }
+
+      // Paired-server bots return focused:false because Orca refuses to move a paired client's
+      // window remotely. Fall back to opening the bot's own folder workspace locally in this window.
+      const workspaceId = await resolveBotWorkspaceId(t.bot)
+      if (workspaceId) {
+        const switched = await orca.host
+          .call('workspace.open', { workspaceId })
+          .then(() => true)
+          .catch(() => false)
+        if (switched) {
+          return {
+            ok: true,
+            message: `已切到 ${t.bot}（配对远端暂受 Orca 限制，具体子 Tab 需在顶部点选或展开预览）`,
+            prefs: next
+          }
+        }
+      }
+      return {
+        ok: false,
+        message: '配对远端暂受 Orca 限制未能自动跳转，可点右侧箭头展开预览或直接回复',
+        prefs: next
+      }
     })
   })
 
