@@ -217,7 +217,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       scheduleRefresh(AFTER_SEND_MS)
 
       if (opened?.focused === true) {
-        return { ok: true, message: '已跳转到该 Tab', prefs: next }
+        return { ok: true, focused: true, message: '已跳转到该 Tab', prefs: next }
       }
 
       // Paired-server bots return focused:false because Orca refuses to move a paired client's
@@ -231,14 +231,16 @@ export default function activate(orca: OrcaWorkerApi): void {
         if (switched) {
           return {
             ok: true,
-            message: `已切到 ${t.bot}（配对远端暂受 Orca 限制，具体子 Tab 需在顶部点选或展开预览）`,
+            focused: false,
+            message: `已切到 ${t.bot} 并展开预览（配对端暂受 Orca 限制未能直切子 Tab）`,
             prefs: next
           }
         }
       }
       return {
         ok: false,
-        message: '配对远端暂受 Orca 限制未能自动跳转，可点右侧箭头展开预览或直接回复',
+        focused: false,
+        message: '已展开预览（配对端暂受 Orca 限制未能自动跳转）',
         prefs: next
       }
     })

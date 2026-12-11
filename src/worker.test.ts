@@ -85,6 +85,7 @@ test('tab.open focuses the chat through the CLI and records focus and ack', asyn
   const { worker, host, calls } = await start()
   const r = (await worker.request('tab.open', { bot: 'Bot CTO', chatId: ID.mounted })) as ActionResult
   assert.equal(r.ok, true)
+  assert.equal(r.focused, true)
   assert.deepEqual(
     calls.find((c) => c[0] === 'bot' && c[2] === 'open'),
     ['bot', 'chats', 'open', ID.mounted, '--bot', 'Bot CTO', '--focus', '--json']
@@ -262,6 +263,7 @@ test('tab.open falls back to workspace.open when paired host returns focused:fal
   await worker.request('board.get')
   const r = (await worker.request('tab.open', { bot: 'Bot CTO', chatId: ID.mounted })) as ActionResult
   assert.equal(r.ok, true)
+  assert.equal(r.focused, false)
   assert.match(r.message, /已切到 Bot CTO/)
   assert.deepEqual(host.callsOf('workspace.open'), [{ workspaceId: 'folder:bot-cto-home' }])
   assert.deepEqual(worker.refusals, [])

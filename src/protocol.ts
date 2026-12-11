@@ -151,7 +151,7 @@ export type ItemAnswerInput = {
   customNote?: string
 }
 
-export type ActionResult = { ok: boolean; message: string; prefs?: Prefs }
+export type ActionResult = { ok: boolean; message: string; prefs?: Prefs; focused?: boolean }
 
 declare module 'orca' {
   interface PluginRequests {

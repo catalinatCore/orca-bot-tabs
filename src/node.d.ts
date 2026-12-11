@@ -35,6 +35,7 @@ declare module 'node:url' {
 
 declare var process: {
   readonly pid: number
+  readonly platform: string
   readonly argv: string[]
   readonly env: Record<string, string | undefined>
   exitCode?: number

@@ -196,8 +196,15 @@ async function act(key: string, name: string, input: unknown, after?: (r: Action
   }
 }
 
-function openTab(bot: string, chatId: string): void {
-  void act(`open:${chatId}`, 'tab.open', { bot, chatId }, (r) => showFlash(r))
+function openTab(bot: string, chatId: string, opts?: { fromRow?: boolean }): void {
+  const wasOpen = openChat === chatId
+  void act(`open:${chatId}`, 'tab.open', { bot, chatId }, (r) => {
+    if (opts?.fromRow && r.focused === false) {
+      openChat = wasOpen ? null : chatId
+      if (wasOpen) return
+    }
+    showFlash(r)
+  })
 }
 
 function sendReply(bot: string, tab: Tab): void {
@@ -878,7 +885,7 @@ function tabCard(tab: Tab, o: CardOpts): HTMLElement {
   const clickRow = (e: Event) => {
     const t = e.target as HTMLElement | null
     if (t?.closest('button') || t?.closest('.drag-grip')) return
-    openTab(o.bot.name, tab.chatId)
+    openTab(o.bot.name, tab.chatId, { fromRow: true })
   }
 
   const row = h(
