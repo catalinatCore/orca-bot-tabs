@@ -3,7 +3,9 @@
   "id": "catcloud-bot-tabs",
   "name": "Bot Tabs",
   "version": "0.1.0",
-  "description": "右侧栏竖排展示每个 Bot 的对话 Tab：完整标题、拖拽排序、待拍板/未读角标，就地预览、批复与跳转，并为 Workflow 写出全局状态快照。",
+  "description": "右侧栏竖排展示每个 Bot 的对话 Tab：完整标题、自定义分组、拖拽排序、最近活跃筛选、待拍板/未读角标，就地预览、批复与跳转，并为 Workflow 写出全局状态快照。",
+  "repository": "https://github.com/catalinatCore/orca-bot-tabs",
+  "license": "MIT",
   "engines": {
     "orca": ">=1.4.248"
   },
