@@ -3,27 +3,78 @@
   "id": "catcloud-bot-tabs",
   "name": "Bot Tabs",
   "version": "0.1.0",
-  "description": "A sidebar panel and the worker that answers it.",
+  "description": "右侧栏竖排展示每个 Bot 的对话 Tab：完整标题、拖拽排序、待拍板/未读角标，就地预览、批复与跳转，并为 Workflow 写出全局状态快照。",
   "engines": {
-    "orca": ">=1.4.246"
+    "orca": ">=1.4.248"
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
   "main": "src/worker.ts",
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "agent:read" },
+    { "kind": "workspace:read" }
+  ],
   "contributes": {
     "panels": [
       {
-        "id": "catcloud-bot-tabs",
+        "id": "tabs",
         "title": "Bot Tabs",
-        "icon": "blocks",
-        "entry": "src/panel.tsx",
-        "ui": "components"
+        "icon": "layers",
+        "entry": "panel/index.ts",
+        "ui": "html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "open",
+        "title": "Bot Tabs: 打开 / 收起右侧栏",
+        "action": "sidebar.right.toggle"
+      },
+      {
+        "id": "refresh",
+        "title": "Bot Tabs: 立即刷新"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "attention",
+        "text": "Bot Tabs",
+        "icon": "layers",
+        "tone": "neutral",
+        "tooltip": "Bot Tabs：待拍板 / 未读",
+        "command": "open"
+      }
+    ],
+    "events": [
+      { "on": "agent.status.changed" },
+      { "on": "workspace.changed" }
+    ],
+    "settings": [
+      {
+        "key": "pollIntervalSeconds",
+        "title": "自动刷新间隔（秒）",
+        "description": "Worker 后台轮询 orca CLI 的间隔；Agent 状态变化时也会立即防抖刷新。",
+        "type": "number",
+        "default": 15,
+        "minimum": 5,
+        "maximum": 600
+      },
+      {
+        "key": "collapseAutomations",
+        "title": "折叠自动化 Tab",
+        "description": "把「固定·勿关」、automation 等自动化 Tab 收进折叠区；出现待拍板或失败时自动浮出。",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "writeGlobalSnapshot",
+        "title": "写出全局快照",
+        "description": "每次刷新后原子写入 ~/.local/state/orca-bot-tabs/snapshot.json，供 Workflow 全局统筹读取。",
+        "type": "boolean",
+        "default": true
       }
     ]
-  },
-  "capabilities": [
-    {
-      "kind": "storage:own"
-    }
-  ]
+  }
 }

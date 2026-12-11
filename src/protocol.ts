@@ -1,15 +1,143 @@
-// The panel <-> worker contract, declared once: src/panel.tsx and src/worker.ts both read it.
-export {}
+// The panel <-> worker contract and the aggregated board shape, shared by panel/ and src/.
+
+export type TabState = 'working' | 'waiting' | 'blocked' | 'done'
+
+export type DecisionReply = { label: string; recommended: boolean }
+export type Decision = { question: string; replies: DecisionReply[] }
+export type ItemQuestion = { eventId: string | null; text: string; gist: string; decisions: Decision[] }
+
+/** An open `needs_you` item with everything the panel needs to answer it. */
+export type NeedsYouItem = {
+  uid: string
+  number: number
+  title: string
+  status: string
+  version: number | null
+  chat: { id: string; title: string | null; kind: string | null } | null
+  question: ItemQuestion | null
+  /** PR / http(s) URLs linked to the item. */
+  links: string[]
+}
+
+/** One bot conversation tab, merged from `worktree ps`, `bot chats` and `bot item list`. */
+export type Tab = {
+  chatId: string
+  title: string
+  home: boolean
+  automation: boolean
+  /** Currently mounted in the bot's tab bar (`worktree ps`). */
+  mounted: boolean
+  state: TabState | null
+  unread: boolean
+  working: boolean
+  failed: boolean
+  lastActivityAt: number | null
+  updatedAt: number | null
+  lastAsked: string | null
+  lastSaid: string | null
+  openItemsCount: number
+  needsYouItems: NeedsYouItem[]
+  activeWorkers: number
+}
+
+export type BotBoard = {
+  id: string
+  name: string
+  agent: string | null
+  paused: boolean
+  needsYouCount: number
+  unreadCount: number
+  workingCount: number
+  activeWorkers: number
+  failedCount: number
+  tabs: Tab[]
+  recentHistory: Tab[]
+}
+
+export type BoardSummary = {
+  totalBots: number
+  totalNeedsYou: number
+  totalUnread: number
+  totalWorking: number
+  totalActiveWorkers: number
+  totalFailed: number
+}
+
+export type Board = {
+  generatedAt: number
+  summary: BoardSummary
+  bots: BotBoard[]
+  errors: string[]
+}
+
+/** Per-bot layout the person controls. */
+export type BotPrefs = {
+  order: string[]
+  pinned: string[]
+  /** Manually folded tabs. */
+  folded: string[]
+  /** Automation tabs the person chose to keep out of the folded section. */
+  unfolded: string[]
+}
+
+export type SortMode = 'manual' | 'attention'
+export type ViewMode = 'bot' | 'all'
+
+export type Prefs = {
+  selectedBot: string | null
+  viewMode: ViewMode
+  sortMode: SortMode
+  bots: Record<string, BotPrefs>
+  /** chatId -> activity time the person acknowledged in this panel. */
+  ackedUnreadAt: Record<string, number>
+  lastFocusedChatId: string | null
+  /** `${itemNumber}:${eventId}` -> when the answer was sent. */
+  answeredItems: Record<string, number>
+}
+
+export type BoardResponse = {
+  board: Board | null
+  prefs: Prefs
+  collapseAutomations: boolean
+  refreshing: boolean
+}
+
+export type PrefsPatch = {
+  selectedBot?: string | null
+  viewMode?: ViewMode
+  sortMode?: SortMode
+  /** With `bot`: replaces that bot's lists that are given. */
+  bot?: string
+  order?: string[]
+  pinned?: string[]
+  folded?: string[]
+  unfolded?: string[]
+}
+
+export type ItemAnswerInput = {
+  bot: string
+  chatId: string
+  itemNumber: number
+  expectedVersion?: number | null
+  expectedEventId?: string | null
+  /** One chosen label (or free text) per decision, in order. */
+  answers: { question: string; answer: string }[]
+  customNote?: string
+}
+
+export type ActionResult = { ok: boolean; message: string; prefs?: Prefs }
 
 declare module 'orca' {
   interface PluginRequests {
-    /** The total the worker keeps in storage. */
-    'counter.get': { output: { total: number } }
-    /** Adds `by` to the stored total and answers the new total. */
-    'counter.add': { input: { by: number }; output: { total: number } }
+    'board.get': { output: BoardResponse }
+    'board.refresh': { output: BoardResponse }
+    'tab.open': { input: { bot: string; chatId: string }; output: ActionResult }
+    'tab.sendReply': { input: { bot: string; chatId: string; text: string }; output: ActionResult }
+    'item.answer': { input: ItemAnswerInput; output: ActionResult }
+    'tab.ackUnread': { input: { chatId: string; at?: number }; output: ActionResult }
+    'prefs.update': { input: PrefsPatch; output: ActionResult }
   }
   interface PluginPanelEvents {
-    /** Posted to every open panel after the total changes. */
-    'counter.changed': { total: number }
+    'board.changed': BoardResponse
   }
 }
