@@ -127,13 +127,17 @@ function tabStats(tabs: Tab[], now = Date.now()) {
   const p = data!.prefs
   let needs = 0
   let unread = 0
+  let pending = 0
   let recent = 0
   for (const t of tabs) {
-    needs += activeNeeds(t).length
-    if (isUnread(t, p)) unread++
+    const tNeeds = activeNeeds(t).length
+    const tUnread = isUnread(t, p)
+    needs += tNeeds
+    if (tUnread) unread++
+    if (tNeeds > 0 || t.failed || tUnread) pending++
     if (isRecentActive(t, p.recentWindowMins, now)) recent++
   }
-  return { needs, unread, recent, total: tabs.length }
+  return { needs, unread, pending, recent, total: tabs.length }
 }
 
 function currentGroups(bot: BotBoard): TabGroup[] {
@@ -242,7 +246,7 @@ function renderTop(): HTMLElement {
   const now = Date.now()
 
   const allTabs = bots.flatMap((b) => b.tabs)
-  const allStats = data ? tabStats(allTabs, now) : { needs: 0, unread: 0, recent: 0, total: 0 }
+  const allStats = data ? tabStats(allTabs, now) : { needs: 0, unread: 0, pending: 0, recent: 0, total: 0 }
   const activeStats = allBotsMode ? allStats : sel && data ? tabStats(sel.tabs, now) : allStats
 
   const navBadge = (st: ReturnType<typeof tabStats>) => {
@@ -266,7 +270,7 @@ function renderTop(): HTMLElement {
           void patchPrefs({ viewMode: 'all' })
         }
       },
-      h('span', {}, '全部 Bot'),
+      h('span', {}, '全部'),
       navBadge(allStats)
     ),
     bots.length ? h('span', { class: 'bot-sep' }) : null,
@@ -367,7 +371,7 @@ function renderTop(): HTMLElement {
       { class: 'seg' },
       filterBtn('all', '全部', activeStats.total),
       filterBtn('recent', '最近活跃', activeStats.recent),
-      filterBtn('pending', '待处理', activeStats.needs + activeStats.unread)
+      filterBtn('pending', '待处理', activeStats.pending)
     ),
     h(
       'div',

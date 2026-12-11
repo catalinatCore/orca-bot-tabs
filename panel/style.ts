@@ -43,25 +43,23 @@ input, textarea { font: inherit; color: inherit; }
 }
 .bot-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 3px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: 2px 3px;
   padding-bottom: 2px;
 }
-.bot-nav::-webkit-scrollbar { display: none; }
 .bot-tab {
   appearance: none;
   border: 0;
   background: transparent;
   color: var(--bt-muted);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
-  padding: 4px 8px;
+  padding: 3.5px 6.5px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
   transition: color .12s ease, background .12s ease;
 }
